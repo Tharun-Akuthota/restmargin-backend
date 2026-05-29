@@ -1,0 +1,78 @@
+generator client{
+  provider = "prisma-client-js"
+}
+
+datasource db{
+  provider = "postgresql"
+}
+
+model Restaurant {
+  id        String   @id @default(uuid())
+  name      String
+  city      String?
+  createdAt DateTime @default(now())
+
+  users     User[]
+  uploads   Upload[]
+  orders    Order[]
+  dishCosts DishCost[]
+}
+
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  password      String
+  role          String   @default("OWNER")
+  createdAt     DateTime @default(now())
+
+  restaurantId  String
+  restaurant    Restaurant @relation(fields: [restaurantId], references: [id])
+}
+
+
+model Upload {
+  id           String   @id @default(uuid())
+  fileUrl      String
+  status       String   @default("PENDING")
+  uploadedAt   DateTime @default(now())
+
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+}
+
+
+model Order {
+  id                 String   @id @default(uuid())
+  externalOrderId    String
+  platform           String
+  orderDate          DateTime
+  dishName           String
+  grossAmount        Float
+  commission         Float
+  restaurantDiscount Float
+  gst                Float
+  netPayout          Float
+  createdAt          DateTime @default(now())
+
+  restaurantId       String
+  restaurant         Restaurant @relation(fields: [restaurantId], references: [id])
+
+  @@index([restaurantId])
+  @@index([orderDate])
+  @@unique([restaurantId, externalOrderId])
+}
+
+
+model DishCost {
+  id             String   @id @default(uuid())
+  dishName       String
+  ingredientCost Float
+  packagingCost  Float
+  updatedAt      DateTime @updatedAt
+
+  restaurantId   String
+  restaurant     Restaurant @relation(fields: [restaurantId], references: [id])
+
+  @@index([restaurantId])
+}

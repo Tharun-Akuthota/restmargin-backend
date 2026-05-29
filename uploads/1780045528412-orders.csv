@@ -1,0 +1,4 @@
+OrderID,Dish,Amount,Commission,RestaurantDiscount,GST,NetPayout
+101,Burger,250,50,20,12,168
+102,Pizza,400,80,30,20,270
+103,Pasta,300,60,10,15,215
