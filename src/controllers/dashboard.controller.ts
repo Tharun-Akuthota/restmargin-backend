@@ -1,6 +1,7 @@
 import { Response } from "express";
 import { AuthRequest } from "../middleware/auth.middleware";
 import { getDashboardMetrics } from "../services/dashboard.service";
+import { getDashboardOverview } from "../services/dashboard-overview.service";
 
 export const dashboardSummary = async (req: AuthRequest, res: Response) => {
   try {
@@ -13,4 +14,12 @@ export const dashboardSummary = async (req: AuthRequest, res: Response) => {
       message: "Failed to fetch dashboard",
     });
   }
+};
+
+export const dashboardOverviewController = async (
+  req: AuthRequest,
+  res: Response,
+) => {
+  const result = await getDashboardOverview(req.user.restaurantId);
+  res.status(200).json(result);
 };

@@ -36,9 +36,12 @@ export const processCSV = async ({
             restaurantId,
           }));
 
+          console.log(formattedOrders);
+
           if (formattedOrders.length > 0) {
             await prisma.order.createMany({
               data: formattedOrders,
+              skipDuplicates: true,
             });
           }
 

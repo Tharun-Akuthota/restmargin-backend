@@ -1,9 +1,13 @@
 import { Router } from "express";
 import { authMiddleware } from "../middleware/auth.middleware";
-import { dashboardSummary } from "../controllers/dashboard.controller";
+import {
+  dashboardOverviewController,
+  dashboardSummary,
+} from "../controllers/dashboard.controller";
 
 const router = Router();
 
+router.get("/", authMiddleware, dashboardOverviewController);
 router.get("/summary", authMiddleware, dashboardSummary);
 
 export default router;

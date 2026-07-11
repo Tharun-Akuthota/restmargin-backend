@@ -1,37 +1,33 @@
 import prisma from "../config/prisma";
+import { AnalyticsFilter } from "../types/analytics";
+import { buildAnalyticsWhereClause } from "../utils/analytics-query";
 
-export const getDashboardMetrics = async (restaurantId: string) => {
-  const orders = await prisma.order.findMany({
-    where: {
-      restaurantId,
+export const getDashboardMetrics = async (filter: AnalyticsFilter) => {
+  const where = buildAnalyticsWhereClause(filter);
+  const summary = await prisma.order.aggregate({
+    where,
+    _count: {
+      id: true,
+    },
+    _sum: {
+      grossAmount: true,
+      commission: true,
+      restaurantDiscount: true,
+      gst: true,
     },
   });
 
-  const totalOrders = orders.length;
+  const totalOrders = summary._count.id;
 
-  const totalRevenue = orders.reduce(
-    (sum, order) => sum + order.grossAmount,
-    0,
-  );
-
-  const totalCommission = orders.reduce(
-    (sum, order) => sum + order.commission,
-    0,
-  );
-
-  const totalDiscount = orders.reduce(
-    (sum, order) => sum + order.restaurantDiscount,
-    0,
-  );
-
-  const totalGST = orders.reduce((sum, order) => sum + order.gst, 0);
+  const totalRevenue = summary._sum.grossAmount ?? 0;
+  const totalCommission = summary._sum.commission ?? 0;
+  const totalDiscount = summary._sum.restaurantDiscount ?? 0;
+  const totalGST = summary._sum.gst ?? 0;
 
   const estimatedProfit =
     totalRevenue - totalCommission - totalDiscount - totalGST;
 
   const averageOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
-
-  const profitPerOrder = totalOrders > 0 ? estimatedProfit / totalOrders : 0;
 
   return {
     totalOrders,
@@ -41,6 +37,6 @@ export const getDashboardMetrics = async (restaurantId: string) => {
     totalGST,
     estimatedProfit,
     averageOrderValue,
-    profitPerOrder,
+    profitPerOrder: totalOrders > 0 ? estimatedProfit / totalOrders : 0,
   };
 };
