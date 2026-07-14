@@ -6,19 +6,39 @@ import {
   getMissingCostConfigurations,
   getLossMakingDishes,
 } from "../services/analytics.service";
+import { analyticsFilterSchema } from "../validators/analytics.validator";
+import { ZodError } from "zod";
+import { AnalyticsFilter } from "../types/analytics";
 
 export const profitSummaryController = async (
   req: AuthRequest,
   res: Response,
 ) => {
   try {
-    const restaurantId = req.user.restaurantId;
-    const result = await getProfitSummary(restaurantId);
+    const validatedQuery = analyticsFilterSchema.parse(req.query);
+    const filter: AnalyticsFilter = {
+      restaurantId: req.user.restaurantId,
+      startDate: validatedQuery.startDate
+        ? new Date(validatedQuery.startDate)
+        : undefined,
+      endDate: validatedQuery.endDate
+        ? new Date(validatedQuery.endDate)
+        : undefined,
+    };
 
-    console.log(restaurantId);
-    res.status(200).json(result);
+    const result = await getProfitSummary(filter);
+    return res.status(200).json(result);
   } catch (err: any) {
-    res.status(500).json({
+    if (err instanceof ZodError) {
+      return res.status(400).json({
+        message: "Validation Failed",
+        errors: err.issues,
+      });
+    }
+
+    console.error(err);
+
+    return res.status(500).json({
       message: err.message,
     });
   }
@@ -29,12 +49,28 @@ export const dishProfitabilityController = async (
   res: Response,
 ) => {
   try {
-    const restaurantId = req.user.restaurantId;
-    const result = await getDishProfitability(restaurantId);
+    const validatedQuery = analyticsFilterSchema.parse(req.query);
+    const filter: AnalyticsFilter = {
+      restaurantId: req.user.restaurantId,
+      startDate: validatedQuery.startDate
+        ? new Date(validatedQuery.startDate)
+        : undefined,
+      endDate: validatedQuery.endDate
+        ? new Date(validatedQuery.endDate)
+        : undefined,
+    };
 
-    res.status(200).json(result);
+    const result = await getDishProfitability(filter);
+    return res.status(200).json(result);
   } catch (err: any) {
-    res.status(500).json({ message: err.message });
+    if (err instanceof ZodError) {
+      return res.status(400).json({
+        message: "Validation Failed",
+        errors: err.issues,
+      });
+    }
+
+    return res.status(500).json({ message: err.message });
   }
 };
 
@@ -43,10 +79,28 @@ export const lossMakingDishesController = async (
   res: Response,
 ) => {
   try {
-    const result = await getLossMakingDishes(req.user.restaurantId);
-    res.status(200).json(result);
+    const validatedQuery = analyticsFilterSchema.parse(req.query);
+    const filter: AnalyticsFilter = {
+      restaurantId: req.user.restaurantId,
+      startDate: validatedQuery.startDate
+        ? new Date(validatedQuery.startDate)
+        : undefined,
+      endDate: validatedQuery.endDate
+        ? new Date(validatedQuery.endDate)
+        : undefined,
+    };
+
+    const result = await getLossMakingDishes(filter);
+    return res.status(200).json(result);
   } catch (err: any) {
-    res.status(500).json({
+    if (err instanceof ZodError) {
+      return res.status(400).json({
+        message: "Validation Failed",
+        errors: err.issues,
+      });
+    }
+
+    return res.status(500).json({
       message: err.message,
     });
   }
@@ -57,9 +111,27 @@ export const missingCostController = async (
   res: Response,
 ) => {
   try {
-    const result = await getMissingCostConfigurations(req.user.restaurantId);
-    res.status(200).json(result);
+    const validatedQuery = analyticsFilterSchema.parse(req.query);
+    const filter: AnalyticsFilter = {
+      restaurantId: req.user.restaurantId,
+      startDate: validatedQuery.startDate
+        ? new Date(validatedQuery.startDate)
+        : undefined,
+      endDate: validatedQuery.endDate
+        ? new Date(validatedQuery.endDate)
+        : undefined,
+    };
+
+    const result = await getMissingCostConfigurations(filter);
+    return res.status(200).json(result);
   } catch (err: any) {
-    res.status(500).json({ message: err.message });
+    if (err instanceof ZodError) {
+      return res.status(400).json({
+        message: "Validation Failed",
+        errors: err.issues,
+      });
+    }
+
+    return res.status(500).json({ message: err.message });
   }
 };
