@@ -5,17 +5,23 @@ import { normalizeDishName } from "../utils/normalize";
 
 export const getProfitSummary = async (filter: AnalyticsFilter) => {
   const where = buildAnalyticsWhereClause(filter);
-  const orders = await prisma.order.findMany({ where});
-  const dishCosts = await prisma.dishCost.findMany({
-    where: {
-      restaurantId: filter.restaurantId,
-    }
-  });
 
-  const dishCostMap = new Map();
+  const [orders, dishCosts] = await Promise.all([
+    prisma.order.findMany({ where }),
+    prisma.dishCost.findMany({
+      where: {
+        restaurantId: filter.restaurantId,
+      },
+    }),
+  ]);
+
+  const dishCostMap = new Map<
+    string,
+    { ingredientCost: number; packagingCost: number }
+  >();
 
   dishCosts.forEach((dish) => {
-    dishCostMap.set(dish.dishName.trim().toLowerCase(), {
+    dishCostMap.set(normalizeDishName(dish.dishName), {
       ingredientCost: dish.ingredientCost,
       packagingCost: dish.packagingCost,
     });
@@ -29,13 +35,15 @@ export const getProfitSummary = async (filter: AnalyticsFilter) => {
   let totalIngredientCost = 0;
   let totalPackagingCost = 0;
 
+  // TODO: For very large datasets, Prisma's aggregate() can calculate totals in the database:
+
   for (const order of orders) {
     totalRevenue += order.grossAmount;
     totalCommission += order.commission;
     totalGST += order.gst;
     totalDiscount += order.restaurantDiscount;
 
-    const dishCost = dishCostMap.get(order.dishName.trim().toLowerCase());
+    const dishCost = dishCostMap.get(normalizeDishName(order.dishName));
 
     if (dishCost) {
       totalIngredientCost += dishCost.ingredientCost;
@@ -61,15 +69,37 @@ export const getProfitSummary = async (filter: AnalyticsFilter) => {
 
 export const getDishProfitability = async (filter: AnalyticsFilter) => {
   const where = buildAnalyticsWhereClause(filter);
-  const orders = await prisma.order.findMany({ where });
-  const dishCosts = await prisma.dishCost.findMany({ where: { restaurantId: filter.restaurantId } });
-  const dishCostsMap = new Map();
+  const [orders, dishCosts] = await Promise.all([
+    prisma.order.findMany({ where }),
+    prisma.dishCost.findMany({
+      where: {
+        restaurantId: filter.restaurantId,
+      },
+    }),
+  ]);
+
+  const dishCostsMap = new Map<
+    string,
+    {
+      ingredientCost: number;
+      packagingCost: number;
+    }
+  >();
 
   dishCosts.forEach((dish) => {
     dishCostsMap.set(normalizeDishName(dish.dishName), dish);
   });
 
-  const dishStats = new Map();
+  const dishStats = new Map<
+    string,
+    {
+      dishName: string;
+      orders: number;
+      revenue: number;
+      profit: number;
+      profitMargin: number;
+    }
+  >();
 
   for (const order of orders) {
     const normalizedDish = normalizeDishName(order.dishName);
@@ -105,34 +135,32 @@ export const getDishProfitability = async (filter: AnalyticsFilter) => {
         : 0;
   }
 
-  // console.log(dishStats);
-
   return Array.from(dishStats.values()).sort((a, b) => b.profit - a.profit);
 };
 
 export const getLossMakingDishes = async (filter: AnalyticsFilter) => {
   const dishes = await getDishProfitability(filter);
-
   return dishes.filter((dish) => dish.profit < 0);
 };
 
 export const getMissingCostConfigurations = async (filter: AnalyticsFilter) => {
   const where = buildAnalyticsWhereClause(filter);
-  const orders = await prisma.order.findMany({
-    where,
-    select: {
-      dishName: true,
-    },
-  });
-
-  const dishCosts = await prisma.dishCost.findMany({
-    where: {
-      restaurantId: filter.restaurantId,
-    },
-    select: {
-      dishName: true,
-    },
-  });
+  const [orders, dishCosts] = await Promise.all([
+    prisma.order.findMany({
+      where,
+      select: {
+        dishName: true,
+      },
+    }),
+    prisma.dishCost.findMany({
+      where: {
+        restaurantId: filter.restaurantId,
+      },
+      select: {
+        dishName: true,
+      },
+    }),
+  ]);
 
   const configurationDishes = new Set(
     dishCosts.map((dish) => normalizeDishName(dish.dishName)),
@@ -154,7 +182,8 @@ export const getMissingCostConfigurations = async (filter: AnalyticsFilter) => {
         });
       }
 
-      missingDishMap.get(normalizedDish)!.orderCount++;
+      const entry = missingDishMap.get(normalizedDish)!;
+      entry.orderCount++;
     }
   }
 

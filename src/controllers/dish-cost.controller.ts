@@ -10,6 +10,12 @@ import {
   getDishCosts,
   updateDishCost,
 } from "../services/dish-cost.service";
+import { asyncHandler } from "../utils/async-handler";
+import { ParamsDictionary } from "express-serve-static-core";
+
+interface DishCostParams extends ParamsDictionary {
+  id: string;
+}
 
 export const createDishCostController = async (
   req: AuthRequest,
@@ -47,7 +53,6 @@ export const getDishCostsController = async (
 ) => {
   try {
     const restaurantId = req.user.restaurantId;
-
     const result = await getDishCosts(restaurantId);
 
     res.status(200).json(result);
@@ -60,33 +65,17 @@ export const getDishCostsController = async (
   }
 };
 
-export const updateDishCostController = async (
-  req: AuthRequest,
-  res: Response,
-) => {
-  try {
-    const restaurantId = req.user.restaurantId;
-    const validatedData = updateDishCostSchema.parse(req.body);
-    const result = await updateDishCost({
-      id: req.params.id,
-      restaurantId,
-      // ingredientCost: req.body.ingredientCost,
-      // packagingCost: req.body.packagingCost,
+export const updateDishCostController = asyncHandler<
+  AuthRequest<DishCostParams>
+>(async (req, res) => {
+  const restaurantId = req.user.restaurantId;
+  const validatedData = updateDishCostSchema.parse(req.body);
 
-      ...validatedData,
-    });
-    res.status(200).json(result);
-  } catch (err: any) {
-    if (err instanceof ZodError) {
-      return res.status(400).json({
-        message: "Validation Failed",
-        error: err.issues,
-      });
-    }
-    console.error(err);
+  const result = await updateDishCost({
+    id: req.params.id,
+    restaurantId,
+    ...validatedData,
+  });
 
-    return res.status(400).json({
-      message: err.message,
-    });
-  }
-};
+  res.status(200).json(result);
+});

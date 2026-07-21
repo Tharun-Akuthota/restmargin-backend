@@ -16,7 +16,7 @@ export const getDashboardOverview = async (filter: AnalyticsFilter) => {
   ]);
 
   return {
-    summary: summary,
+    summary,
     topProfitableDishes: profitability.slice(0, 5),
     lossMakingDishes: lossMaking,
     missingCosts: missing,

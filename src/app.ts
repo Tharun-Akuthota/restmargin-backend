@@ -7,8 +7,11 @@ import uploadRoutes from "./routes/upload.routes";
 import dashboardRoutes from "./routes/dashboard.routes";
 import dishCostRoutes from "./routes/dish-cost.routes";
 import analyticsRoutes from "./routes/analytics.routes";
+import { errorMiddleware } from "./middleware/error.middleware";
+import { requestLogger } from "./middleware/requestLogger";
 
 const app = express();
+app.use(requestLogger);
 app.use(cors());
 app.use(express.json());
 
@@ -31,5 +34,7 @@ app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/dish-costs", dishCostRoutes);
 
 app.use("/api/analytics", analyticsRoutes);
+
+app.use(errorMiddleware);
 
 export default app;

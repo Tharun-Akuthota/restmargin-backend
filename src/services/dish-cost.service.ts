@@ -1,11 +1,6 @@
 import prisma from "../config/prisma";
-
-interface CreateDishCostInput {
-  restaurantId: string;
-  dishName: string;
-  ingredientCost: number;
-  packagingCost: number;
-}
+import { AppError } from "../errors/AppError";
+import { CreateDishCostInput, UpdateDishCostInput } from "../types/dish-cost";
 
 export const createDishCost = async (data: CreateDishCostInput) => {
   const { restaurantId, dishName, ingredientCost, packagingCost } = data;
@@ -18,7 +13,7 @@ export const createDishCost = async (data: CreateDishCostInput) => {
   });
 
   if (existingDish) {
-    throw new Error("Dish cost already exists. Use update instead.");
+    throw new AppError("Dish cost already exists. Use update instead.", 409);
   }
 
   return prisma.dishCost.create({
@@ -42,13 +37,6 @@ export const getDishCosts = async (restaurantId: string) => {
   });
 };
 
-interface UpdateDishCostInput {
-  restaurantId: string;
-  id: string;
-  ingredientCost: number;
-  packagingCost: number;
-}
-
 export const updateDishCost = async (data: UpdateDishCostInput) => {
   const { id, restaurantId, ingredientCost, packagingCost } = data;
 
@@ -60,16 +48,16 @@ export const updateDishCost = async (data: UpdateDishCostInput) => {
   });
 
   if (!dish) {
-    throw new Error("Dish cost not found");
+    throw new AppError("Dish cost not found", 404);
   }
 
   return prisma.dishCost.update({
     where: {
       id,
     },
-    data:{
+    data: {
       ingredientCost,
       packagingCost,
-    }
+    },
   });
 };
