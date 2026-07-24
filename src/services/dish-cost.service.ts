@@ -1,6 +1,11 @@
 import prisma from "../config/prisma";
 import { AppError } from "../errors/AppError";
-import { CreateDishCostInput, UpdateDishCostInput } from "../types/dish-cost";
+import {
+  CreateDishCostInput,
+  GetDishCostsInput,
+  UpdateDishCostInput,
+} from "../types/dish-cost";
+import { buildPaginationMeta } from "../utils/paginationMeta";
 
 export const createDishCost = async (data: CreateDishCostInput) => {
   const { restaurantId, dishName, ingredientCost, packagingCost } = data;
@@ -26,15 +31,41 @@ export const createDishCost = async (data: CreateDishCostInput) => {
   });
 };
 
-export const getDishCosts = async (restaurantId: string) => {
-  return prisma.dishCost.findMany({
-    where: {
-      restaurantId,
-    },
-    orderBy: {
-      dishName: "asc",
-    },
+export const getDishCosts = async ({
+  restaurantId,
+  pagination,
+}: GetDishCostsInput) => {
+  const [dishCosts, total] = await Promise.all([
+    prisma.dishCost.findMany({
+      where: {
+        restaurantId,
+      },
+      orderBy: {
+        dishName: "asc",
+      },
+      skip: pagination.skip,
+      take: pagination.take,
+    }),
+
+    prisma.dishCost.count({
+      where: {
+        restaurantId,
+      },
+    }),
+  ]);
+
+  const { page, limit } = pagination;
+
+  const meta = buildPaginationMeta({
+    page,
+    limit,
+    total,
   });
+
+  return {
+    dishCosts,
+    meta,
+  };
 };
 
 export const updateDishCost = async (data: UpdateDishCostInput) => {
